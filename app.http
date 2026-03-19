@@ -1,0 +1,173 @@
+## Global Variabel
+#@BaseUrl = https://pam-2026-p5-ifs18005-be.delcom.org:8080
+@BaseUrl = http://127.0.0.1:8000
+
+### ---------------------------------------
+## Auth
+### ---------------------------------------
+
+### Melakukan pendaftaran (Register)
+# @name PostRegister
+POST {{BaseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Helga Tester",
+  "username": "helga23047",
+  "password": "password123"
+}
+
+### Masuk ke layanan (Login)
+# @name PostLogin
+POST {{BaseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "helga23047",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("authToken", response.body.data.authToken);
+    client.global.set("refreshToken", response.body.data.refreshToken);
+%}
+
+### Memperbarui token (Refresh Token)
+# @name PostRefreshToken
+POST {{BaseUrl}}/auth/refresh-token
+Content-Type: application/json
+
+{
+  "authToken": "{{authToken}}",
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {%
+    client.global.set("authToken", response.body.data.authToken);
+    client.global.set("refreshToken", response.body.data.refreshToken);
+%}
+
+### Keluar dari layanan
+# @name PostLogout
+POST {{BaseUrl}}/auth/logout
+Content-Type: application/json
+
+{
+  "authToken": "{{authToken}}"
+}
+
+### ---------------------------------------
+## Users (Profil Pengguna)
+### ---------------------------------------
+
+### Mengambil informasi akun
+# @name GetUserMe
+GET {{BaseUrl}}/users/me
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+### Mengubah informasi akun
+# @name PutUserMe
+PUT {{BaseUrl}}/users/me
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "Helga Update",
+  "username": "helga23047"
+}
+
+### Mengubah kata sandi akun
+# @name PutUserMePassword
+PUT {{BaseUrl}}/users/me/password
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "newPassword": "password_baru",
+  "password": "password123"
+}
+
+### Mengubah photo profile user
+# @name PutUserMePhoto
+PUT {{BaseUrl}}/users/me/photo
+Authorization: Bearer {{authToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="profile.png"
+Content-Type: image/png
+
+< ./uploads/examples/me.png
+--WebAppBoundary--
+
+### ---------------------------------------
+## Digital Wardrobe (Clothing)
+### ---------------------------------------
+
+### Mengambil semua pakaian (Mendukung Search & Filter)
+# @name GetClothing
+GET {{BaseUrl}}/clothing?search=Batik&category=Atasan&color=Hitam
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+### Menambahkan pakaian baru ke lemari
+# @name PostClothing
+POST {{BaseUrl}}/clothing
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "Kemeja Flanel Biru",
+  "category": "Atasan",
+  "color": "Biru",
+  "description": "Kemeja flanel tebal untuk cuaca dingin"
+}
+
+> {%
+    client.global.set("clothingId", response.body.data.id);
+%}
+
+### Mengambil detail pakaian berdasarkan ID
+# @name GetClothingById
+GET {{BaseUrl}}/clothing/{{clothingId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+### Mengubah data pakaian (Update info)
+# @name PutClothing
+PUT {{BaseUrl}}/clothing/{{clothingId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "Kemeja Flanel Biru Update",
+  "category": "Atasan",
+  "color": "Biru Tua",
+  "description": "Deskripsi yang sudah diperbarui"
+}
+
+### Mengunggah/Mengubah foto pakaian
+# @name PutClothingPhoto
+PUT {{BaseUrl}}/clothing/{{clothingId}}/photo
+Authorization: Bearer {{authToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="baju.png"
+Content-Type: image/png
+
+< ./uploads/examples/baju.png
+--WebAppBoundary--
+
+### Mengambil file gambar pakaian untuk UI
+# @name GetClothingPhoto
+GET {{BaseUrl}}/images/clothing/{{clothingId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+### Menghapus pakaian dari lemari
+# @name DeleteClothing
+DELETE {{BaseUrl}}/clothing/{{clothingId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
