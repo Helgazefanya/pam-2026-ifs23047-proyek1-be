@@ -3,16 +3,18 @@ package org.delcom.repositories
 import org.delcom.dao.ClothingDAO
 import org.delcom.entities.Clothing
 import org.delcom.helpers.suspendTransaction
-import org.delcom.helpers.clothingDAOToModel // Pastikan helper ini sudah disesuaikan namanya
+import org.delcom.helpers.clothingDAOToModel
 import org.delcom.tables.ClothingTable
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.andWhere
-import org.jetbrains.exposed.sql.lowerCase
+import kotlinx.datetime.Clock // PERBAIKAN: Gunakan library Kotlinx Datetime
 import java.util.*
 
 class ClothingRepository(private val baseUrl: String) : IClothingRepository {
 
+    /**
+     * 1. AMBIL SEMUA DATA (Read All)
+     */
     override suspend fun getAll(
         userId: String,
         search: String?,
@@ -29,7 +31,7 @@ class ClothingRepository(private val baseUrl: String) : IClothingRepository {
         }
 
         // Fitur FILTER (berdasarkan Kategori)
-        if (!category.isNullOrBlank()) {
+        if (!category.isNullOrBlank() && category != "Semua") {
             query.andWhere { ClothingTable.category eq category }
         }
 
@@ -42,12 +44,22 @@ class ClothingRepository(private val baseUrl: String) : IClothingRepository {
             .map { clothingDAOToModel(ClothingDAO.wrapRow(it), baseUrl) }
     }
 
+    /**
+     * 2. AMBIL BERDASARKAN ID (Read One)
+     */
     override suspend fun getById(clothingId: String): Clothing? = suspendTransaction {
-        ClothingDAO.findById(UUID.fromString(clothingId))?.let {
-            clothingDAOToModel(it, baseUrl)
+        try {
+            ClothingDAO.findById(UUID.fromString(clothingId))?.let {
+                clothingDAOToModel(it, baseUrl)
+            }
+        } catch (e: Exception) {
+            null
         }
     }
 
+    /**
+     * 3. TAMBAH PAKAIAN (Create)
+     */
     override suspend fun create(clothing: Clothing): String = suspendTransaction {
         val newId = ClothingTable.insertAndGetId {
             it[userId] = UUID.fromString(clothing.userId)
@@ -62,6 +74,11 @@ class ClothingRepository(private val baseUrl: String) : IClothingRepository {
         newId.value.toString()
     }
 
+    /**
+     * 4. UBAH DATA PAKAIAN (Update)
+     * PERBAIKAN FINAL: Menambahkan logika "Safe Update" agar data teks tidak hilang
+     * saat proses update foto.
+     */
     override suspend fun update(userId: String, clothingId: String, newClothing: Clothing): Boolean = suspendTransaction {
         val found = ClothingDAO.find {
             (ClothingTable.id eq UUID.fromString(clothingId)) and
@@ -69,15 +86,31 @@ class ClothingRepository(private val baseUrl: String) : IClothingRepository {
         }.firstOrNull()
 
         found?.apply {
+            // Update data teks standar
             name = newClothing.name
             category = newClothing.category
             color = newClothing.color
-            description = newClothing.description
-            photoUrl = newClothing.photoUrl
-            updatedAt = newClothing.updatedAt
+
+            // LOGIKA SAFE UPDATE UNTUK DESKRIPSI
+            // Hanya update jika deskripsi baru tidak null dan tidak kosong.
+            // Jika null, biarkan menggunakan nilai deskripsi yang lama.
+            if (!newClothing.description.isNullOrBlank()) {
+                description = newClothing.description
+            }
+
+            // Update path foto
+            if (!newClothing.photoUrl.isNullOrBlank()) {
+                photoUrl = newClothing.photoUrl
+            }
+
+            // Selalu update waktu perubahan
+            updatedAt = Clock.System.now()
         } != null
     }
 
+    /**
+     * 5. HAPUS PAKAIAN (Delete)
+     */
     override suspend fun delete(userId: String, clothingId: String): Boolean = suspendTransaction {
         ClothingTable.deleteWhere {
             (id eq UUID.fromString(clothingId)) and (this.userId eq UUID.fromString(userId))

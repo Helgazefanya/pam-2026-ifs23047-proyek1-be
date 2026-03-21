@@ -10,7 +10,7 @@ data class ClothingRequest(
     var name: String = "",
     var category: String = "",
     var color: String? = null,
-    var description: String = "",
+    var description: String? = null,
     var photoUrl: String? = null,
 ) {
     // Digunakan oleh ValidatorHelper di Service

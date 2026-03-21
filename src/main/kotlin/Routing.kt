@@ -15,6 +15,10 @@ import org.delcom.services.AuthService
 import org.delcom.services.UserService
 import org.koin.ktor.ext.inject
 
+/**
+ * Konfigurasi Routing API Digital Wardrobe.
+ * Mengelola endpoint Auth, Users, dan Clothing.
+ */
 fun Application.configureRouting() {
     val clothingService: ClothingService by inject()
     val authService: AuthService by inject()
@@ -30,7 +34,8 @@ fun Application.configureRouting() {
                 message = ErrorResponse(
                     status = "fail",
                     message = if (dataMap.isEmpty()) cause.message else "Data yang dikirimkan tidak valid!",
-                    data = if (dataMap.isEmpty()) null else dataMap.toString()
+                    // PERBAIKAN: Kirim dataMap langsung (sebagai objek JSON), jangan pakai .toString()
+                    data = if (dataMap.isEmpty()) null else dataMap
                 )
             )
         }
@@ -42,7 +47,7 @@ fun Application.configureRouting() {
                 message = ErrorResponse(
                     status = "error",
                     message = cause.message ?: "Terjadi kesalahan pada server",
-                    data = ""
+                    data = null
                 )
             )
         }
@@ -54,7 +59,7 @@ fun Application.configureRouting() {
             call.respondText("API Digital Wardrobe Berjalan. Dibuat oleh Helga Zefanya Sipayung - IFS23047.")
         }
 
-        // Route Auth (Tidak perlu Login)
+        // --- 1. Route Auth (Public) ---
         route("/auth") {
             post("/login") { authService.postLogin(call) }
             post("/register") { authService.postRegister(call) }
@@ -62,7 +67,7 @@ fun Application.configureRouting() {
             post("/logout") { authService.postLogout(call) }
         }
 
-        // Route yang membutuhkan Login (JWT Authenticated)
+        // --- 2. Route Private (Butuh Login/JWT) ---
         authenticate(JWTConstants.NAME) {
             // Route Profil User
             route("/users") {
@@ -86,7 +91,7 @@ fun Application.configureRouting() {
             }
         }
 
-        // Route untuk mengakses Gambar secara dinamis
+        // --- 3. Route Gambar (Public agar bisa dibaca Coil di Android) ---
         route("/images") {
             get("users/{id}") { userService.getPhoto(call) }
             get("clothing/{id}") { clothingService.getPhoto(call) }

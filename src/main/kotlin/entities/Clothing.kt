@@ -13,7 +13,7 @@ data class Clothing(
     var name: String,         // Pengganti 'title'
     var category: String,     // Wajib untuk fitur FILTER
     var color: String? = null, // Opsional untuk fitur FILTER
-    var description: String?,
+    var description: String? = null,
     var photoUrl: String?,    // Pengganti 'cover' (path internal)
     var urlPhoto: String = "", // URL lengkap untuk diakses Frontend/Android
 
